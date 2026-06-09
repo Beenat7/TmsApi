@@ -1,33 +1,38 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers(); // Required for the controller-based template
-
-// 1. Minimum required services for Authentication/Authorization
+// Add framework services
+builder.Services.AddControllers();
 builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// 2. Order matters: Setup routing first so the pipeline knows which endpoint is being targeted
+// --- PIPELINE REGISTRATION ORDER ---
+
+// 1. Outer Wrapper: Custom Request Logger acts first to trace everything
+app.UseMiddleware<RequestLoggingMiddleware>();
+
+// 2. Error Handling Slot: Ready to catch downstream bugs and format as ProblemDetails later
+app.UseExceptionHandler("/error"); 
+
+app.UseHttpsRedirection();
+
+// 3. Routing Layer
 app.UseRouting();
 
-// 3. Authenticate and Authorize BEFORE executing the endpoint handler
+// 4. Security Layer
 app.UseAuthentication();
 app.UseAuthorization();
 
-// 4. Map the sensitive route and explicitly protect it
+// 5. Endpoints Layer (Mapped Last)
 app.MapGet("/api/assessments/results", () => Results.Ok(new
 {
     courseCode = "CS-101",
     studentId = "S-001",
     letterGrade = "A"
-})).RequireAuthorization(); // Ensures unauthenticated calls return 401 Unauthorized
+})).RequireAuthorization();
 
 app.Run();
-
-
-
 
 
 
