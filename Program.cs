@@ -17,6 +17,12 @@ builder.Host.UseDefaultServiceProvider(options =>
     options.ValidateOnBuild = true;
 });
 
+builder.Services.AddOptions<PaymentOptions>()
+    .BindConfiguration("Payments")
+    .ValidateDataAnnotations()
+    .ValidateOnStart(); // Crashes process on startup if validations fail
+
+
 // --- PIPELINE REGISTRATION ORDER ---
 
 // 1. Outer Wrapper: Custom Request Logger acts first to trace everything
